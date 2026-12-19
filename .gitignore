@@ -13,4 +13,3 @@ last_config.json
 # Models and assets
 model/
 *.pth
-arial.ttf
