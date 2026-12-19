@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE
+.vscode/
+
+# Generated / local files
+last_config.json
+
+# Models and assets
+model/
+*.pth
+arial.ttf
