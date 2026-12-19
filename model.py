@@ -7,15 +7,17 @@ import torch.nn.functional as F
 import numpy as np
 
 class Linear_QNet(nn.Module):
-    """Simple feed-forward neural network used to predict Q-values."""
+    """Feed-forward neural network with two hidden layers used to predict Q-values."""
 
     def __init__(self, input_size, hidden_size, output_size):
         super().__init__()
         self.l1 = nn.Linear(input_size,hidden_size)
+        self.h_layer = nn.Linear(hidden_size, hidden_size)
         self.l2 = nn.Linear(hidden_size,output_size)
         
     def forward(self, x):
         x = F.relu(self.l1(x))
+        x = F.relu(self.h_layer(x))
         x = self.l2(x)
         return x
 
@@ -57,27 +59,29 @@ class QTrainer:
         reward = torch.tensor(np.asarray(reward), dtype=torch.float)               # (n,)
         
         if len(state.shape) == 1:
-            # (1, x)
+            # Add batch dimension for a single sample: (1, x)
             state = torch.unsqueeze(state, 0)
             next_state = torch.unsqueeze(next_state, 0)
             action = torch.unsqueeze(action, 0)
             reward = torch.unsqueeze(reward, 0)
             done = (done, )
         
+        # Q-values predicted for the current states
         pred = self.model(state)
 
+        # Copy predictions so only the value of the taken action is updated
         target = pred.clone()
         for idx in range(len(done)):
+            # Terminal state: the target is only the immediate reward
             Q_new = reward[idx]
             if not done[idx]:
-                # Q_new = r + y * max(next_predicted Q value)
+                # Non-terminal: Q_new = r + gamma * max(Q(next_state))
                 Q_new = reward[idx] + self.gamma * torch.max(self.model(next_state[idx]))
-        
+            # Store Q_new in the entry of the action that was actually taken
             target[idx][torch.argmax(action[idx]).item()] = Q_new
-   
+
         self.optimizer.zero_grad()
-        loss = self.criterion(target, pred)
+        loss = self.criterion(target, pred)  # MSE between predictions and targets
         loss.backward()
         
         self.optimizer.step()
-        
