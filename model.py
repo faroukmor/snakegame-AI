@@ -7,17 +7,15 @@ import torch.nn.functional as F
 import numpy as np
 
 class Linear_QNet(nn.Module):
-    """Feed-forward neural network with two hidden layers used to predict Q-values."""
+    """Simple feed-forward neural network used to predict Q-values."""
 
     def __init__(self, input_size, hidden_size, output_size):
         super().__init__()
         self.l1 = nn.Linear(input_size,hidden_size)
-        self.h_layer = nn.Linear(hidden_size, hidden_size)
         self.l2 = nn.Linear(hidden_size,output_size)
         
     def forward(self, x):
         x = F.relu(self.l1(x))
-        x = F.relu(self.h_layer(x))
         x = self.l2(x)
         return x
 
